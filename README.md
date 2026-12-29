@@ -23,7 +23,7 @@ code is 1 if any failed. Subfolders are not searched.
 | `-q` | RTF: typographic quotes, `--` as an em dash, `...` as an ellipsis |
 | `-m` | merge print: fill `&variables&` from `.df` data files, run `.if/.rv/.ma/...` (one copy per record) |
 | `-s NAME=VALUE` | value of a merge variable (answers `.av` prompts); repeatable. In DOS the values, the `.av` prompts and the typed answers are in the active DOS code page (`CHCP`), in Windows in UTF-8 |
-| `-w` | the other way: UTF-8 Markdown (`.md`, `.markdown`) or plain text to a WordStar document (`.ws`), code page 1125 unless `-c` |
+| `-w` | the other way: UTF-8 Markdown (`.md`, `.markdown`) or plain text to a WordStar document (`.ws`), code page 1125 unless `-c`; without `-o` an existing `.ws` is not replaced (it may be the original document) |
 | `-c CP` | DOS code page of the text: 437, 866 (Russian / Ukrainian), 1125 (Ukrainian), 850 … or `auto` (866 if extended characters form words, else 437) |
 | `-e CP` | encoding of the Markdown or plain text: `utf8` (default) or a DOS code page as for `-c` — the output, or the input with `-w`; characters the code page lacks become `?`. |
 
@@ -63,7 +63,7 @@ Limitations:
   1Dh followed by bytes that read as a length past the end drops the rest as well.
 - RTF has one header and one footer (`.he`/`.h1`, `.fo`/`.f1`); `.h2`-`.h5`, `.f2`-`.f5` and even/odd page
   ones (`.h1e`, `.f3o` ...) are kept as hidden text.
-- A damaged `.DBF` is reported (merge message, or a comment for `.fi`), not read as text.
+- A damaged `.DBF` is reported (merge message, or for `.fi` a comment, in RTF hidden text), not read as text.
 - Worksheets: at most 256 columns of a range; `.PIX` pictures: at most 64M pixels (larger ones stay links).
 - Color `.PIX` pictures get their print colors (Inset's map from screen colors to EGA colors: the black
   screen background becomes white paper). Not checked against a color printout; one-bit pictures are ink on paper.
@@ -103,8 +103,8 @@ compared bytewise only — `AnsiCompareStr`, a sorted `TStringList` and the like
 
 `runtests` runs every case in `tests\` and compares the files written with `expect\` byte by byte.
 A case folder holds the input (the document, `in.ws` in the synthetic cases, and any `.fi`, `.df` or picture files it uses), `args` (the
-command line, one argument per line, run from the case folder) and `expect\`; `tests\index.txt` names
-the cases. Build and run on Windows:
+command line, one argument per line, run from the case folder), `expect\` and, when the converter must fail, `exit`
+(the exit code); a case with a file `windows` is skipped under DOS. `tests\index.txt` names the cases. Build and run on Windows:
 
     fpc -O2 -FUlib runtests.pas
     runtests wsconv.exe

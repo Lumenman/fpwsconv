@@ -185,14 +185,23 @@ begin
     begin
       j := i;
       if s[j] = '!' then Inc(j);
-      k := Pos('](', Copy(s, j, MaxInt));
-      if k > 0 then
+      k := j;                                              { past the ] that closes this [ }
+      n := 0;
+      repeat
+        case s[k] of
+          '\': Inc(k);
+          '[': Inc(n);
+          ']': Dec(n);
+        end;
+        Inc(k);
+      until (n = 0) or (k > Length(s));
+      if (n = 0) and (Copy(s, k, 1) = '(') then
       begin
-        n := Pos(')', Copy(s, j + k + 1, MaxInt));
+        n := Pos(')', Copy(s, k + 1, MaxInt));
         if n > 0 then
         begin
-          res := res + InlineMd(Copy(s, j + 1, k - 2));
-          i := j + k + n + 1;
+          res := res + InlineMd(Copy(s, j + 1, k - j - 2));
+          i := k + n + 1;
           Continue;
         end;
       end;
@@ -273,7 +282,11 @@ begin
     if fence <> '' then                                  { inside a fenced code block: as is }
     begin
       if StartsWith(Strip(line), fence) then fence := ''
-      else Result := Result + EncStr(line) + #13#10;
+      else
+      begin
+        if StartsWith(line, '.') then Result := Result + Raw($A0);   { else a dot command, as in Wrap }
+        Result := Result + EncStr(line) + #13#10;
+      end;
       Continue;
     end;
     r := ReMatch(' {0,3}(```+|~~~+)', line);

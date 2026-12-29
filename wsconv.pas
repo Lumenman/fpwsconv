@@ -52,7 +52,8 @@ var
   textmode, rtf, quotes, merge, intoWs, batch: Boolean;
   preset: TVars;
   codepage, textCp, k, i, eq, done, failed: Integer;
-  inputs, used, sets: TStringList;
+  inputs, sets: TStringList;
+  used: TUStrArray;
   base: string;
 
 function NextValue(const opt: string): string;
@@ -81,6 +82,11 @@ function TextEncode(const s: UStr; out missing: Integer): RawByteString;
 begin
   missing := 0;
   if textCp = 0 then Result := U8(s) else Result := EncodeBytes(s, textCp, missing);
+end;
+
+function NameKey(const path: string): UStr;      { a file name in lower case, Cyrillic too; LowerCase is ASCII only }
+begin
+  Result := Lower(ConsoleDecode(path));
 end;
 
 function OutExt: string;
@@ -126,8 +132,9 @@ begin
   end;
 end;
 
-procedure ConvertOne(const inFile, outFile: string);
-{ outFile '' = next to inFile with OutExt; failures raise EFail or another exception }
+procedure ConvertOne(const inFile, outFile: string; keepExisting: Boolean);
+{ outFile '' = next to inFile with OutExt; keepExisting: an existing output file is an error;
+  failures raise EFail or another exception }
 var
   value, written: string;
   name, imgs: UStr;
@@ -140,8 +147,10 @@ var
 begin
   if not FileExists(inFile) then raise EFail.Create('file not found: ' + inFile);
   if outFile <> '' then value := outFile else value := ChangeFileExt(inFile, OutExt);
-  if LowerCase(ExpandFileName(value)) = LowerCase(ExpandFileName(inFile)) then   { SameFileName crashes under DOS }
+  if NameKey(ExpandFileName(value)) = NameKey(ExpandFileName(inFile)) then   { SameFileName crashes under DOS }
     raise EFail.Create('the output file would replace the input file: ' + value + ' (use -o)');
+  if keepExisting and FileExists(value) then
+    raise EFail.Create(value + ' already exists, it may be the original document (use -o to replace it)');
   cp := codepage;
 
   if intoWs then
@@ -184,8 +193,8 @@ end;
 function Taken(const name: string): Boolean;     { bytewise: no locale compare under DOS }
 var j: Integer;
 begin
-  for j := 0 to used.Count - 1 do
-    if used[j] = LowerCase(name) then Exit(True);
+  for j := 0 to High(used) do
+    if used[j] = NameKey(name) then Exit(True);
   Result := False;
 end;
 
@@ -283,7 +292,7 @@ begin
     if (outFile <> '') and DirectoryExists(outFile) then   { -o FOLDER: the output goes into it }
       outFile := IncludeTrailingPathDelimiter(outFile) + ChangeFileExt(ExtractFileName(inputs[0]), OutExt);
     try
-      ConvertOne(inputs[0], outFile);
+      ConvertOne(inputs[0], outFile, intoWs and (outFile = ''));
     except
       on E: EFail do Fail(E.Message);
       on E: Exception do
@@ -299,11 +308,11 @@ begin
   { several files: -o is a folder; inputs whose outputs would share a name (LETTER.WS, LETTER.DOC) keep
   their extension in it (LETTER_WS.md, LETTER_DOC.md) }
   if (outFile <> '') and not ForceDirectories(outFile) then Fail('cannot create folder ' + outFile);
-  used := TStringList.Create;              { output names in lower case, in the order of inputs, then variants }
+  used := nil;                             { output names in lower case, in the order of inputs, then variants }
   for k := 0 to inputs.Count - 1 do
   begin
     if outFile <> '' then outDir := IncludeTrailingPathDelimiter(outFile) else outDir := ExtractFilePath(inputs[k]);
-    used.Add(LowerCase(outDir + ChangeFileExt(ExtractFileName(inputs[k]), OutExt)));
+    Append(used, NameKey(outDir + ChangeFileExt(ExtractFileName(inputs[k]), OutExt)));
   end;
   done := 0; failed := 0;
   for k := 0 to inputs.Count - 1 do
@@ -323,10 +332,10 @@ begin
         Inc(i);
         outName := base + '-' + IntToStr(i) + OutExt;
       end;
-      used.Add(LowerCase(outName));
+      Append(used, NameKey(outName));
     end;
     try
-      ConvertOne(inputs[k], outName);
+      ConvertOne(inputs[k], outName, intoWs and (outFile = ''));
       Inc(done);
     except
       on E: Exception do

@@ -13,6 +13,7 @@ uses SysUtils, Classes, Math, uregexpr, wsutil, wsdoc, wsmerge, wsimage;
 
 type
   TTab = record pos: Integer; dec: Boolean; end;
+  TTabs = array of TTab;
 
   TLayout = class
     { Page and paragraph settings from dot commands (WordStar defaults: 66-line page, margins 3/8
@@ -27,7 +28,7 @@ type
     header, footer: UStr;
     header0, footer0: UStr;          { those in effect where the text starts (the document's own) }
     hfChanged: Boolean;              { .he / .fo changed after the text started: a new section }
-    tabs: array of TTab;             { none = every 0.5" (RTF default too) }
+    tabs: TTabs;                     { none = every 0.5" (RTF default too) }
     cols, gutter: Integer;
     kern: Boolean;                   { .kr (on unless turned off) }
     newSection, started: Boolean;
@@ -48,7 +49,7 @@ type
     data: TData;
     baseDir, docPath: string;
     kind: TFileKind;
-    cp, depth: Integer;
+    codepage, cp, depth: Integer;    { codepage as given (0: guess for every file separately) }
     styles: TStyles;
     fonts: TFontList;
     ownFonts, ownLayout: Boolean;
@@ -69,6 +70,7 @@ type
     function FontRtf(height, style: Integer): UStr;
     function ApplyStyle(const st: TStyle): UStr;
     function Picture(const name: UStr): UStr;
+    function TableRtf(const rows: TRows): UStr;
     function Note(nkind: Integer; const p: TData): UStr;
     function Body(const d: TData; inNote: Boolean = False): UStr;
     procedure DotCommand(const line: UStr; var para: TUStrArray);
@@ -464,7 +466,8 @@ begin
   baseDir := aBaseDir;
   docPath := aDocPath;
   kind := FileKind(data);
-  cp := GuessDocCodepage(data, kind, aCodepage);
+  codepage := aCodepage;
+  cp := GuessDocCodepage(data, kind, codepage);
   styles := ReadStyles(data, cp);
   depth := aDepth;
   parnumCompound := True;
@@ -575,6 +578,43 @@ begin
   end;
   Result := UStr(Format('{\pict\pngblip\picw%d\pich%d\picwgoal%d\pichgoal%d', [w, h, wt, ht])) + #10
             + JoinStr(lines, #10) + '}';
+end;
+
+function TRtfWriter.TableRtf(const rows: TRows): UStr;
+{ rows of a worksheet or dBASE file as lines; tab stops as wide as the longest cells (Courier New 12: 1/10"
+  a character) }
+var saved: TTabs;
+    r: TUStrArray;
+    c, w, at: Integer;
+    pard, line: UStr;
+begin
+  Result := '';
+  if Length(rows) = 0 then Exit;
+  saved := layout.tabs;
+  layout.tabs := nil;
+  at := layout.lm;
+  for c := 0 to High(rows[0]) - 1 do
+  begin
+    w := 0;
+    for r in rows do
+      if c < Length(r) then w := Max(w, Length(r[c]));
+    Inc(at, (w + 2) * TWIP div 10);
+    SetLength(layout.tabs, c + 1);
+    layout.tabs[c].pos := at;
+    layout.tabs[c].dec := False;
+  end;
+  pard := layout.Pard('l');
+  layout.tabs := saved;
+  for r in rows do
+  begin
+    line := '';
+    for c := 0 to High(r) do
+    begin
+      if c > 0 then line := line + '\tab ';
+      line := line + RtfText(r[c]);
+    end;
+    Result := Result + pard + '{' + line + '}\par'#10;
+  end;
 end;
 
 function TRtfWriter.Note(nkind: Integer; const p: TData): UStr;
@@ -1056,7 +1096,8 @@ begin
 end;
 
 procedure TRtfWriter.DotCommand(const line: UStr; var para: TUStrArray);
-var cmd, arg, full: UStr;
+var cmd, arg, full, name, spec, inserted, problem: UStr;
+    table: TTable;
     path: string;
     d: TData;
     sub: TRtfWriter;
@@ -1102,22 +1143,37 @@ begin
     Exit;
   end;
   if cmd = 'co' then layout.newSection := True;
-  if (cmd = 'fi') and (Strip(arg) <> '') and (depth < 7) then
+  if (cmd = 'fi') and (Strip(arg) <> '') then
   begin
-    path := FindFile(baseDir, string(SplitWS(arg)[0]));
-    if (path <> '') and ReadFileData(path, d) then
+    Partition(Strip(arg), ' ', name, spec);
+    path := FindFile(baseDir, string(name));
+    inserted := '';
+    problem := '';
+    if path = '' then problem := 'file not found'
+    else if depth >= 7 then problem := 'nested too deep'
+    else
     begin
-      sub := TRtfWriter.Create(d, ExtractFileDir(path), cp, depth + 1, fonts, '', quotes);
-      sub.root := root;
-      try
-        sub.layout.Free;
-        sub.layout := layout;
-        sub.ownLayout := False;
-        Append(para, '}\par'#10 + sub.Body(sub.data) + layout.Pard + '{');
-      finally
-        sub.Free;
+      table := ReadTableFile(path, Strip(spec), codepage);
+      problem := table.error;
+      if table.ok then inserted := TableRtf(TableRows(table))
+      else if problem <> '' then
+      else if not ReadFileData(path, d) then problem := 'cannot read the file'
+      else
+      begin
+        sub := TRtfWriter.Create(d, ExtractFileDir(path), codepage, depth + 1, fonts, '', quotes);
+        sub.root := root;
+        try
+          sub.layout.Free;
+          sub.layout := layout;
+          sub.ownLayout := False;
+          inserted := sub.Body(sub.data);
+        finally
+          sub.Free;
+        end;
       end;
     end;
+    if problem <> '' then Append(para, '{\v ' + RtfText('.fi ' + name + ': ' + problem) + '\line}')
+    else Append(para, '}\par'#10 + inserted + layout.Pard + '{');
     Exit;
   end;
   r := ReMatch('[a-z#]+', Lower(Copy(line, 2, MaxInt)));

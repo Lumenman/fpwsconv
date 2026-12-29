@@ -303,11 +303,10 @@ begin
 end;
 
 function GuessDocCodepage(const data: TData; kind: TFileKind; codepage: Integer): Integer;
-{ as given; WordStar 3-4 use the high bit for formatting, so their text can only be guessed as cp437 }
+{ as given, else guessed; in documents the high bit is formatting, only 1Bh xx 1Ch are characters }
 begin
   if codepage <> 0 then Result := codepage
-  else if kind = fkWs4 then Result := 437
-  else Result := GuessCodepage(data, kind = fkWs5);
+  else Result := GuessCodepage(data, kind <> fkAscii);
 end;
 
 function IndexItem(const text: UStr; id: Integer; parse: Boolean): TIndexItem;

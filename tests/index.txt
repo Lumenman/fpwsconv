@@ -158,3 +158,12 @@
 158 -w -e 866: Markdown input in cp866 gives the same document as its UTF-8 version
 159 PIX: colors as printed (record 11h maps screen colors to EGA colors: black background -> white)
 160 md: box table -> Markdown table; irregular box table (merged cell, two-line cell) -> code block as drawn
+161 -w without -o: an existing in.ws is not replaced (exit code 2)
+162 -w of a folder without -o: an existing in.ws is not replaced (exit code 1)
+163 auto code page: extended characters 1Bh xx 1Ch in a WordStar 4 document (cp1125)
+164 auto code page: the same in a short document without soft returns (read as plain text)
+165 to WordStar: code block lines starting with a dot are not dot commands
+166 to WordStar: brackets that are not a link, an image in a link
+167 RTF: .fi of a worksheet (whole, range), dBASE file, damaged and missing file
+168 RTF: .fi file in another code page than the main document
+169 batch: Cyrillic names that differ in case only (Windows)

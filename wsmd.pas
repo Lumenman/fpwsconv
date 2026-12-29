@@ -603,7 +603,6 @@ function TConverter.InsertFile(const name, spec: UStr): UStr;
   worksheet (optionally a range or range name) or dBASE file becomes a table. }
 var path: string;
     table: TTable;
-    rows: TRows;
     d: TData;
     sub: TConverter;
 begin
@@ -620,17 +619,7 @@ begin
     if textmode then Exit('');
     Exit('<!-- .fi ' + name + ': ' + table.error + ' -->');
   end;
-  if table.ok then
-  begin
-    rows := nil;
-    if table.hasNames and (Length(table.names) > 0) then
-    begin
-      SetLength(rows, 1);
-      rows[0] := table.names;
-    end;
-    rows := Concat(rows, table.rows);
-    Exit(TableText(rows, textmode));
-  end;
+  if table.ok then Exit(TableText(TableRows(table), textmode));
   ReadFileData(path, d);
   sub := TConverter.Create(d, textmode, ExtractFileDir(path), depth + 1, merge, nil, '', codepage, imageDir);
   sub.root := root;

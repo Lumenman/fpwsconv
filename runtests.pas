@@ -1,7 +1,8 @@
 { Regression tests: runs wsconv on every tests\NNN\ case and compares the files it writes with expect\.
   Usage: runtests [path to wsconv.exe]   (default wsconv.exe)
   A case folder holds the input files (the document and any .fi / .df / picture files), args (one argument
-  per line, run from the case folder) and expect\ (the files the converter must write to got\). }
+  per line, run from the case folder), expect\ (the files the converter must write to got\) and, if the
+  converter must fail, exit (its exit code). A file named windows: the case is skipped under DOS. }
 program runtests;
 {$mode objfpc}{$H+}
 uses SysUtils, Classes;
@@ -25,7 +26,7 @@ var
   t: Text;
   s, name: string;
   sr: TSearchRec;
-  code: Integer;
+  code, want: Integer;
 begin
   Result := '';
   SetLength(args, 0);
@@ -58,7 +59,10 @@ begin
     on e: Exception do
       Exit('cannot run: ' + e.Message);
   end;
-  if code <> 0 then
+  want := 0;
+  if FileExists(dir + 'exit') then
+    want := StrToInt(Trim(Slurp(dir + 'exit')));
+  if code <> want then
     Exit('exit code ' + IntToStr(code));
   if FindFirst(dir + 'expect' + PathDelim + '*', faAnyFile and not faDirectory, sr) = 0 then
   begin
@@ -87,6 +91,11 @@ var
   run, failed, i: Integer;
   cases: TStringList;
 begin
+  {$ifdef windows}
+  SetMultiByteConversionCodePage(CP_UTF8);
+  SetMultiByteFileSystemCodePage(CP_UTF8);
+  SetMultiByteRTLFileSystemCodePage(CP_UTF8);
+  {$endif}
   exe := 'wsconv.exe';
   if ParamCount > 0 then
     exe := ParamStr(1);
@@ -105,6 +114,10 @@ begin
   end;
   for i := 0 to cases.Count - 1 do
   begin
+    {$ifdef go32v2}
+    if FileExists(root + cases[i] + PathDelim + 'windows') then
+      Continue;
+    {$endif}
     Inc(run);
     err := RunCase(exe, root + cases[i] + PathDelim);
     if err <> '' then

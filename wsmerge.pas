@@ -26,8 +26,9 @@ const
   OMIT = #1;                        { a /o variable that came out empty }
 
 function FindFile(const baseDir, name: string): string;
-function GuessCodepage(const data: TData; ws5: Boolean = False): Integer;
+function GuessCodepage(const data: TData; highBit: Boolean = False): Integer;
 function ReadTableFile(const path: string; const spec: UStr; codepage: Integer): TTable;
+function TableRows(const table: TTable): TRows;
 function TableText(const rows: TRows; textmode: Boolean): UStr;
 function FormatNumber(const value, fmt: UStr): UStr;
 function MergeText(const text: UStr; const baseDir, docPath: string; preset: TVars; textmode: Boolean;
@@ -47,14 +48,15 @@ end;
   cp1125 (Ukrainian) Ё ё Ґ ґ Є є І і Ї ї. cp437 and the Cyrillic code pages all use 80h-AFh for
   letters, but a cp437 text has single accented letters inside Latin words, while in Cyrillic text
   almost every letter has another letter next to it. F6h-F9h inside words are Ukrainian І і Ї ї
-  (cp1125). In WordStar 5+ files extended characters are stored as 1Bh xx 1Ch. }
+  (cp1125). Extended characters in WordStar documents are stored as 1Bh xx 1Ch. }
 
 function IsCyr(c: Integer): Boolean; inline;
 begin
   Result := ((c >= $80) and (c < $B0)) or ((c >= $E0) and (c < $FA));
 end;
 
-function GuessCodepage(const data: TData; ws5: Boolean): Integer;
+function GuessCodepage(const data: TData; highBit: Boolean): Integer;
+{ highBit: bytes from 80h are WordStar formatting, not characters }
 var chars: array of Byte;
     n, i, k, c, letters, near, ukr: Integer;
 begin
@@ -64,17 +66,14 @@ begin
   while i < Length(data) do
   begin
     c := DB(data, i);
-    if ws5 then
+    if (c = $1B) and (i + 2 < Length(data)) and (DB(data, i + 2) = $1C) then
     begin
-      if (c = $1B) and (i + 2 < Length(data)) and (DB(data, i + 2) = $1C) then
-      begin
-        chars[n] := DB(data, i + 1);
-        Inc(n);
-        Inc(i, 3);
-        Continue;
-      end;
-      if c >= $80 then c := 0;
+      chars[n] := DB(data, i + 1);
+      Inc(n);
+      Inc(i, 3);
+      Continue;
     end;
+    if highBit and (c >= $80) then c := 0;
     chars[n] := c;
     Inc(n);
     Inc(i);
@@ -1271,6 +1270,18 @@ begin
   finally
     m.Free;
   end;
+end;
+
+function TableRows(const table: TTable): TRows;
+{ the rows of a table file, the field names (dBASE) first }
+begin
+  Result := nil;
+  if table.hasNames and (Length(table.names) > 0) then
+  begin
+    SetLength(Result, 1);
+    Result[0] := table.names;
+  end;
+  Result := Concat(Result, table.rows);
 end;
 
 function TableText(const rows: TRows; textmode: Boolean): UStr;
