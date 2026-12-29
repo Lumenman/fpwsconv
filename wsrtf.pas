@@ -849,6 +849,14 @@ var outs, para: TUStrArray;
       if state[j] then Append(para, OnRtf(j));
   end;
 
+  procedure EndDot(stop: SizeInt);                  { the dot command line that ends before stop }
+  var cmd: UStr;
+  begin
+    cmd := Lower(Copy(dotline, 2, 2));
+    if (cmd = 'tc') or (cmd = 'ix') then Append(para, Entry(Slice(d, dotStart, stop), dotline))
+    else DotCommand(dotline, para);
+  end;
+
   function Off(j: Integer): UStr;
   begin
     if j = 1 then Result := 'none' else Result := '0';
@@ -996,9 +1004,7 @@ begin
       begin
         { .cc (conditional column break) with 8Ch: the column did break when WordStar laid it out }
         if (Lower(Copy(dotline, 2, 2)) = 'cc') and (DB(d, i) = $8C) then Append(para, '\column ');
-        s := Lower(Copy(dotline, 2, 2));
-        if (s = 'tc') or (s = 'ix') then Append(para, Entry(Slice(d, dotStart, i - 1), dotline))
-        else DotCommand(dotline, para);
+        EndDot(i - 1);
         inDot := False;
         dotline := '';
       end
@@ -1083,7 +1089,7 @@ begin
   end;
   if inDot then                                      { a dot command on the last line, without CR }
   begin
-    DotCommand(dotline, para);
+    EndDot(i);
     inDot := False;
   end;
   if Length(para) > 0 then

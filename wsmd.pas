@@ -381,6 +381,13 @@ var outs: UStr;
     lineStart := False;
   end;
 
+  function EndDot(stop: SizeInt): UStr;             { the dot command line that ends before stop }
+  begin
+    Result := Lower(Copy(dotline, 2, 2));
+    if (Result = 'tc') or (Result = 'ix') then Result := Entry(Slice(chunk, dotStart, stop), dotline)
+    else Result := DotCommand(dotline);
+  end;
+
 begin
   outs := '';
   dotline := '';
@@ -448,9 +455,7 @@ begin
     begin
       if inDot then
       begin
-        s := Lower(Copy(dotline, 2, 2));
-        if (s = 'tc') or (s = 'ix') then s := Entry(Slice(chunk, dotStart, i - 1), dotline)
-        else s := DotCommand(dotline);
+        s := EndDot(i - 1);
         inDot := False;
         dotline := '';
         if (s <> '') and pendingBreak and StartsWith(s, '<a id=') and EndsWith(outs, '</a>') then
@@ -547,9 +552,9 @@ begin
     if marking and not inDot then markText := markText + ch;
   end;
 
-  if inDot then
+  if inDot then                                      { on the last line, without CR }
   begin
-    s := DotCommand(dotline);
+    s := EndDot(i);
     if s <> '' then Emit(s);
   end;
   if isChunk then Exit(outs);

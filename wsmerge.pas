@@ -246,7 +246,7 @@ var spec: UStr;
     c1, r1, c2, r2: Integer;
 begin
   spec := Upper(Strip(spec0));
-  r := ReFull('([A-Z]{1,2})(\d+)(?:\s*(?:\.\.?|:)\s*([A-Z]{1,2})(\d+))?', spec);
+  r := ReFull('([A-Z]{1,2})(\d{1,9})(?:\s*(?:\.\.?|:)\s*([A-Z]{1,2})(\d{1,9}))?', spec);
   if r <> nil then
   begin
     c1 := ColNumber(Group(r, 1));
@@ -533,7 +533,7 @@ var num, back: Double;
   end;
 
 begin
-  if not ParsePyFloat(Replace(Replace(value, ',', ''), '$', ''), num) then Exit(value);
+  if not ParsePyFloat(Replace(Replace(value, ',', ''), '$', ''), num) or IsNan(num) or IsInfinite(num) then Exit(value);
   hasDot := Partition(fmt, '.', intFmt, decFmt);
   if hasDot then dot := '.' else dot := '';
   ndec := 0;

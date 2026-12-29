@@ -10,7 +10,7 @@ uses
   SysUtils, Classes, Math, wsutil, wsdoc, wsmerge, wsmd, wsrtf, wsfrom;
 
 const
-  VERSION = '1.1.0';
+  VERSION = '1.1.1';
 
 procedure Usage;
 begin

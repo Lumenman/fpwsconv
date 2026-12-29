@@ -167,3 +167,7 @@
 167 RTF: .fi of a worksheet (whole, range), dBASE file, damaged and missing file
 168 RTF: .fi file in another code page than the main document
 169 batch: Cyrillic names that differ in case only (Windows)
+170 merge: nan and infinity with a number format stay as they are
+171 .fi worksheet: a row number too large in the range (an unknown range: all cells)
+172 md: .tc on the last line without CR
+173 rtf: .ix on the last line before 1Ah
