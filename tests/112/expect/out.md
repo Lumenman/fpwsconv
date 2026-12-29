@@ -26,17 +26,17 @@
 
 ---
 
-~~Rabi Epigram   [→](#tc4)~~
+~~Rabi Epigram~~   ~~[→](#tc4)~~
 
 **Prologue**
 
-~~Prologue: |February 1967| Hawksnest Bay   [→](#tc5)~~
+~~Prologue: |February 1967| Hawksnest Bay~~   ~~[→](#tc5)~~
 
 **Chapter 1**
 
 ^_____^ **1936** ^_______________________________________________________________^
 
-~~|Summer 1936| Oppie meets Jean Tatlock   [→](#tc6)~~
+~~|Summer 1936| Oppie meets Jean Tatlock~~   ~~[→](#tc6)~~
 
 ~~|Later in Summer 1936| Oppie begins dating Jean [→](#tc12)~~
 
@@ -44,9 +44,9 @@
 
 ^_____^ **1942** ^_______________________________________________________________^
 
-| ~~\|October 5, 1942\| Groves meets Szilard in Chicago | [→](#tc13)~~ |
+| ~~\|October 5, 1942\| Groves meets Szilard in Chicago~~ | ~~[→](#tc13)~~ |
 |---|---|
-| ~~\|October 8, 1942\| Oppie & Groves meet for first time | [→](#tc14)~~ |
+| ~~\|October 8, 1942\| Oppie & Groves meet for first time~~ | ~~[→](#tc14)~~ |
 
 ---
 
@@ -1806,7 +1806,7 @@ but mostly in art, not stocks."
 She tilted her head again, and the light from the porcelain 
 table lamp hit her just *so,* and he suddenly realized where he'd 
 seen that face before.  Oppie's favorite book was Baudelaire's 
-poetry collection *<a id="ix7"></a>Le<a id="ix8"></a>s Fleurs <a id="ix9"></a>du <a id="ix10"></a>ma<a id="ix11"></a>l.*  The shape of Jean's face 
+poetry collection <a id="ix7"></a>*Le<a id="ix8"></a>s Fleurs <a id="ix9"></a>du <a id="ix10"></a>ma<a id="ix11"></a>l.*  The shape of Jean's face 
 and the curve and length of her nose were identical to that of 
 the woman in the etching accompanying Baudelaire's heartbreaking 
 *"Une Martyre"* in the glorious 1917 edition.  He frowned, ousting 
@@ -1843,7 +1843,7 @@ his own last name.  He got up from the funky chair.  "Well," he
 said sadly, "it was nice meeting you."  He made his way toward 
 the staircase that led up to his lonely room.
 
-#
+\#
 
 <a id="tc12"></a>
 
@@ -2073,7 +2073,7 @@ felt that?  But as the champion of science and reason against
 Bumpy Groves?  "May God have mercy on our souls," Leo said, 
 shaking his head.
 
-#
+\#
 
 <a id="tc14"></a>
 

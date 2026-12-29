@@ -136,19 +136,19 @@ WordStar will not accept a proportional-spacing value there in the other typefac
 
 To access the special characters in LJ6DTP.PDF refer to the following chart.
 
-**You type Shows on screen as Prints as**
+**You type** **Shows on screen as** **Prints as**
 
-^P02<Enter> ☻ ☻ copyright symbol
+^P02\<Enter> ☻ ☻ copyright symbol
 
-^P03<Enter> ♥ ♥ upper-left rounded box corner
+^P03\<Enter> ♥ ♥ upper-left rounded box corner
 
-^P04<Enter> ♦ ♦ upper-right rounded box corner
+^P04\<Enter> ♦ ♦ upper-right rounded box corner
 
-^P05<Enter> ♣ ♣ lower-left rounded box corner
+^P05\<Enter> ♣ ♣ lower-left rounded box corner
 
-^P06<Enter> ♠ ♠ lower-right rounded box corner
+^P06\<Enter> ♠ ♠ lower-right rounded box corner
 
-^P015<Enter> ☼ ☼ ellipsis points
+^P015\<Enter> ☼ ☼ ellipsis points
 
 ' (apostrophe) ' ' single close quote
 
@@ -156,11 +156,11 @@ _ (underscore) _ _ em dash
 
 ` (single open quote) ` ` single open quote
 
-^P0174<Enter> « « double open quote
+^P0174\<Enter> « « double open quote
 
-^P0175<Enter> » » double close quote
+^P0175\<Enter> » » double close quote
 
-^P0240<Enter> ≡ ≡ en dash
+^P0240\<Enter> ≡ ≡ en dash
 
 ---
 
@@ -296,17 +296,17 @@ Times New Roman use the serif version, which is character D3.
 | Char. Set: | PS | PI | PI | PI | PI | DT | DT | DT | DT | DT | DT | DT |
 | Substituted: |  | 62 | 72 | 63 | 73 | AC | 27 | AB | 60 | B0 | B1 | AA |
 | Albertus |  |  |  |  |  | 8294 | 2765 | 8294 | 2765 | 4716 | 4716 | 5529 |
-| Albertus Ital |  |  |  |  |  | *8294* | *2765* | * 8294* | *2765* | *4716* | *4716* | *5529* |
+| Albertus Ital |  |  |  |  |  | *8294* | *2765* | *8294* | *2765* | *4716* | *4716* | *5529* |
 | Albertus Bold |  |  |  |  |  | 8619 | 3253 | 8619 | 3253 | 5692 | 5692 | 5855 |
-| Albertus BI |  |  |  |  |  | *8619* | *3253* | * 8619* | *3253* | *5692* | *5692* | *5855* |
+| Albertus BI |  |  |  |  |  | *8619* | *3253* | *8619* | *3253* | *5692* | *5692* | *5855* |
 | AntOli |  |  |  |  |  | 8945 | 2277 | 8945 | 2277 | 3415 | 3415 | 5204 |
 | AntOli Italic |  |  |  |  |  | 8782 | 2602 | 8782 | 2602 | 3903 | 3903 | 5204 |
 | AntiOli Bold |  |  |  |  |  | 10083 | 2227 | 10083 | 2227 | 3740 | 3740 | 5855 |
 | AntiOli BI |  |  |  |  |  | *10083* | *2227* | *10083* | *2227* | *3740* | *3740* | *5855* |
 | Arial | 1509 |  |  |  |  | 2048 | 455 | 2048 | 455 | 682 | 682 | 1139 |
-| Arial Italic | *1509* |  |  |  |  | *2048* | * 455* | * 2048* | * 455* | * 682* | * 682* | *1139* |
+| Arial Italic | *1509* |  |  |  |  | *2048* | *455* | *2048* | *455* | *682* | *682* | *1139* |
 | Arial Bold | 1509 |  |  |  |  | 2048 | 569 | 2048 | 569 | 1024 | 1024 | 1139 |
-| Arial BI | *1509* |  |  |  |  | *2048* | * 569* | * 2048* | * 569* | *1024* | *1024* | *1139* |
+| Arial BI | *1509* |  |  |  |  | *2048* | *569* | *2048* | *569* | *1024* | *1024* | *1139* |
 | ClarenCB |  |  |  |  |  | 5855 | 1952 | 5855 | 1952 | 3578 | 3578 | 3903 |
 | Coronet |  |  |  |  |  | 4554 | 1464 | 4554 | 1464 | 2439 | 2439 | 3578 |
 | Garamond |  |  |  |  |  | 7156 | 2439 | 7156 | 2439 | 3740 | 3740 | 4228 |
@@ -325,8 +325,8 @@ Times New Roman use the serif version, which is character D3.
 | TNRoman BI | 1530 |  |  |  |  | 2048 | 682 | 2048 | 682 | 1024 | 1024 | 1024 |
 | Univers (all) | 4391 | 8782 | 8782 | 8782 | 8782 | 88782 | 2927 | 88782 | 2927 | 4391 | 4391 | 5529 |
 | UniversC |  |  |  |  |  | 5855 | 1952 | 5855 | 1952 | 3090 | 3090 | 4066 |
-| UniversC Ital |  |  |  |  |  | *5855* | *1952* | * 5855* | *1952* | *3090* | *3090* | *4066* |
-| UniversC Bold |  |  |  |  |  | *5855* | *1952* | * 5855* | *1952* | *3090* | *3090* | *4066* |
+| UniversC Ital |  |  |  |  |  | *5855* | *1952* | *5855* | *1952* | *3090* | *3090* | *4066* |
+| UniversC Bold |  |  |  |  |  | *5855* | *1952* | *5855* | *1952* | *3090* | *3090* | *4066* |
 | UniversC BI |  |  |  |  |  | 5855 | 1952 | 5855 | 1952 | 3415 | 3415 | 4228 |
 
 ---

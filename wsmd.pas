@@ -36,7 +36,6 @@ type
     function Sequence(skind: Integer; const p: TData; inNote, lineStart: Boolean): UStr;
     function Entry(const raw: TData; const line: UStr): UStr;
     function AddIndex(const text: UStr; parse: Boolean): UStr;
-    procedure PutItem(const it: TIndexItem);
     function Contents: UStr;
     function IndexMd: UStr;
   end;
@@ -46,9 +45,10 @@ function MdBlocks(const text: UStr): UStr;
 implementation
 
 const
+  ESC = #2;                             { a backslash that escapes a character; MdBlocks writes it, not in code }
   MERGE_COMMANDS: array[0..11] of UStr = ('df', 'rv', 'sv', 'ma', 'av', 'if', 'el', 'ei', 'go', 'rp', 'dm', 'cs');
 
-{ control code -> markdown marker (toggles) }
+{ control code -> markdown marker (toggles; <u>: HTML, Markdown has no underline) }
 function MdMark(c: Integer; out m: UStr): Boolean;
 begin
   Result := True;
@@ -58,6 +58,7 @@ begin
     $14: m := '^';                      { superscript (pandoc) }
     $16: m := '~';                      { subscript (pandoc) }
     $18: m := '~~';                     { strikeout }
+    $13: m := '<u>';
   else Result := False;
   end;
 end;
@@ -194,7 +195,7 @@ var outs: TUStrArray;
       else if Boxed then                           { irregular box table: as drawn, monospaced }
       begin
         lines := nil;
-        for k := 0 to High(raws) do Append(lines, Replace(StripChars(raws[k], #10), #9, ' '));
+        for k := 0 to High(raws) do Append(lines, Replace(Replace(StripChars(raws[k], #10), #9, ' '), ESC, ''));
         Append(outs, '```'#10 + JoinStr(lines, #10) + #10'```');
       end
       else
@@ -224,7 +225,7 @@ begin
     else if single and StartsWith(p, '    ') and (Strip(p) <> '') then
     begin
       k2 := gkCode;
-      item := Replace(p, #9, '    ');
+      item := Replace(Replace(p, #9, '    '), ESC, '');
     end
     else
     begin
@@ -246,7 +247,7 @@ begin
     Append(raws, p);
   end;
   Flush;
-  Result := JoinStr(outs, #10#10);
+  Result := Replace(JoinStr(outs, #10#10), ESC, '\');
 end;
 
 { ---------------------------------------------------------------- converter }
@@ -279,13 +280,6 @@ begin
   if (root = Self) and not textmode then Result := Contents + Result + IndexMd;
 end;
 
-procedure TConverter.PutItem(const it: TIndexItem);
-begin
-  if it.main = '' then Exit;
-  SetLength(root.ixItems, Length(root.ixItems) + 1);
-  root.ixItems[High(root.ixItems)] := it;
-end;
-
 function TConverter.AddIndex(const text: UStr; parse: Boolean): UStr;
 { an index entry here (.ix, ^ONI): its anchor }
 var it: TIndexItem;
@@ -294,7 +288,7 @@ begin
   if textmode or root.noIndex then Exit;
   it := IndexItem(text, root.anchors + 1, parse);
   if it.main = '' then Exit;
-  PutItem(it);
+  AddItem(root.ixItems, it);
   if it.cross then Exit;                             { no page number: nothing points here }
   Inc(root.anchors);
   Result := '<a id="ix' + UStr(IntToStr(it.id)) + '"></a>';
@@ -362,7 +356,10 @@ end;
 function TConverter.ConvertChunk(const chunk: TData; isChunk, inNote: Boolean): UStr;
 var outs: UStr;
     dotline: UStr;
-    inDot, lineStart, tabbed, pendingBreak, under, marking: Boolean;
+    inDot, lineStart, tabbed, pendingBreak, marking: Boolean;
+    want: array of Integer;            { print controls that are on, in the order they were turned on }
+    shown: TUStrArray;                 { their markers open in outs }
+    shownAt: array of SizeInt;         { where in outs }
     i, nx, dotStart: SizeInt;
     markId: Integer;
     markText: UStr;
@@ -381,6 +378,102 @@ var outs: UStr;
     lineStart := False;
   end;
 
+  procedure Marks(const m: TUStrArray);             { close and open markers until exactly m are open }
+  var k, n, e: Integer;
+      close, tail: UStr;
+  begin
+    k := High(shown);                                { *** opened at once: either of * and ** can end first }
+    if (k > 0) and (Length(m) = k) and (m[k - 1] = shown[k]) and (shownAt[k] = shownAt[k - 1] + Length(shown[k - 1]))
+       and (Length(shown[k - 1] + shown[k]) = 3) and (shown[k - 1][1] = '*') and (shown[k][1] = '*') then
+    begin
+      shown[k] := shown[k - 1];
+      shown[k - 1] := m[k - 1];
+    end;
+    n := 0;
+    while (n < Length(m)) and (n < Length(shown)) and (m[n] = shown[n]) do Inc(n);
+    if n < Length(shown) then
+    begin
+      close := '';
+      for k := High(shown) downto n do
+        if shown[k] = '<u>' then close := close + '</u>' else close := close + shown[k];
+      e := Length(outs);                               { before the spaces: '**bold **' is not bold }
+      while (e > 0) and IsSpace(outs[e]) do Dec(e);
+      tail := Copy(outs, e + 1, MaxInt);
+      SetLength(outs, e);                            { not Insert: it copies the whole text }
+      outs := outs + close;
+      outs := outs + tail;
+      SetLength(shown, n);
+      SetLength(shownAt, n);
+    end;
+    for k := n to High(m) do
+    begin
+      Emit(m[k]);
+      Append(shown, m[k]);
+      SetLength(shownAt, k + 1);
+      shownAt[k] := Length(outs) - Length(m[k]);
+    end;
+  end;
+
+  procedure SyncMarks;                               { the markers of the controls that are on }
+  var list: TUStrArray;
+      k, j: Integer;
+      s: UStr;
+      dup: Boolean;
+  begin
+    if textmode or ((Length(want) = 0) and (Length(shown) = 0)) then Exit;
+    list := nil;
+    for k in want do
+    begin
+      MdMark(k, s);
+      dup := False;                                  { bold and double strike: both ** }
+      for j := 0 to High(list) do dup := dup or (list[j] = s);
+      if not dup then Append(list, s);
+    end;
+    Marks(list);
+  end;
+
+  procedure Toggle(code: Integer);
+  var k, j: Integer;
+  begin
+    for k := 0 to High(want) do
+      if want[k] = code then
+      begin
+        for j := k to High(want) - 1 do want[j] := want[j + 1];
+        SetLength(want, Length(want) - 1);
+        Exit;
+      end;
+    SetLength(want, Length(want) + 1);
+    want[High(want)] := code;
+  end;
+
+  function HeadingHash(at: SizeInt): Boolean;
+  { '#' at chunk[at] would start a Markdown heading: up to 6 of them at the start of a line (after up to
+    3 spaces), then a space or the line end }
+  var k: SizeInt;
+  begin
+    k := Length(outs);
+    while (k > 0) and (outs[k] = ' ') do Dec(k);
+    if (Length(outs) - k > 3) or not (pendingBreak or (k = 0) or (outs[k] = #10)) then Exit(False);
+    k := at;
+    while DB(chunk, k) = Ord('#') do Inc(k);
+    Result := (k - at <= 6) and ((k >= Length(chunk)) or (DB(chunk, k) in [$09, $0A, $0D, $1A, $20, $8D, $A0]));
+  end;
+
+  procedure PutChar(c: WideChar; next: Integer);     { a character of the text; next: the byte after it }
+  begin
+    if textmode or (c = ' ') then begin Emit(c); Exit; end;
+    if (c >= #$2500) and (c <= #$257F) then          { frames of a table: markers inside the cells }
+    begin
+      Marks(nil);
+      Emit(c);
+      Exit;
+    end;
+    if (c = '<') and (next >= 0) and (Chr(next) in ['A'..'Z', 'a'..'z', '/', '!', '?']) then c := #0
+    else if (c = '#') and HeadingHash(i - 1) then c := #1;
+    SyncMarks;
+    if c = #0 then Emit(ESC + '<') else if c = #1 then Emit(ESC + '#') else Emit(c);
+  end;
+
   function EndDot(stop: SizeInt): UStr;             { the dot command line that ends before stop }
   begin
     Result := Lower(Copy(dotline, 2, 2));
@@ -395,7 +488,9 @@ begin
   lineStart := True;                   { at the start of a hard line }
   tabbed := False;                     { a tab sequence opened this line: a '.' after it is text }
   pendingBreak := False;
-  under := False;                      { inside ^S underline }
+  want := nil;
+  shown := nil;
+  shownAt := nil;
   marking := False;                    { inside ^PK ... ^PK: text for the index }
   markText := '';
   dotStart := 0;
@@ -420,7 +515,12 @@ begin
       if not inDot then
       begin
         s := Sequence(skind, payload, inNote, lineStart);
-        if s <> '' then Emit(s);
+        if s <> '' then
+        begin
+          if s = #9 then Marks(nil)                  { table cells: markers inside each }
+          else if not (skind in [SEQ_STYLE, SEQ_INDEX]) then SyncMarks;
+          Emit(s);
+        end;
       end;
       Continue;
     end;
@@ -430,7 +530,7 @@ begin
       if (i + 2 < Length(chunk)) and (DB(chunk, i + 2) = $1C) then
       begin
         ch := ExtChar(DB(chunk, i + 1), cp);
-        if inDot then dotline := dotline + ch else Emit(ch);
+        if inDot then dotline := dotline + ch else PutChar(ch[1], -1);
         if marking and not inDot then markText := markText + ch;
         Inc(i, 3);
       end
@@ -453,6 +553,7 @@ begin
 
     if c = $0D then                                  { hard return }
     begin
+      if not inNote then Marks(nil);                 { the controls run on: opened again by the next text }
       if inDot then
       begin
         s := EndDot(i - 1);
@@ -495,6 +596,7 @@ begin
       if inDot then Continue;
       if c = $09 then
       begin
+        Marks(nil);
         if inNote then Emit(' ') else Emit(#9);      { markdown tabs are resolved by MdBlocks }
       end
       else if c = $0F then Emit(' ')                 { binding space }
@@ -503,13 +605,14 @@ begin
         if textmode then outs := outs + #12
         else
         begin
+          Marks(nil);
           Emit(#10'---'#10);
           pendingBreak := True;
         end;
       end
       else if c = $0B then                           { ^PK: marks text for the index }
       begin
-        if marking then PutItem(IndexItem(markText, markId, False))
+        if marking then AddItem(root.ixItems, IndexItem(markText, markId, False))
         else if not textmode and not root.noIndex then
         begin                                        { the anchor here, the entry at the end mark }
           Inc(root.anchors);
@@ -520,14 +623,11 @@ begin
         markText := '';
       end
       else if textmode then
-      else if c = $13 then                           { underline: HTML, Markdown has none }
+      else if MdMark(c, m) then
       begin
-        under := not under;                          { ^S^S^S...^S^S^S: no empty <u></u> pairs }
-        if under then begin m := '<u>'; s := '</u>'; end else begin m := '</u>'; s := '<u>'; end;
-        if not pendingBreak and EndsWith(outs, s) then SetLength(outs, Length(outs) - Length(s))
-        else Emit(m);
-      end
-      else if MdMark(c, m) then Emit(m);
+        Toggle(c);
+        lineStart := False;                          { a '.' after a print control is text }
+      end;
       Continue;                                      { LF, soft hyphen, printer codes: skip }
     end;
 
@@ -536,7 +636,11 @@ begin
     else if c in [$8A, $8C] then Continue                  { line feed after a page / column break }
     else if c = $A0 then                                   { soft space: margin indent / justification }
     begin
-      if not textmode then Continue;                       { layout only }
+      if not textmode or lineStart and (nxt = Ord('.')) then    { layout only; it keeps the '.' from being }
+      begin                                                { a dot command }
+        tabbed := True;
+        Continue;
+      end;
       ch := ' ';
     end
     else Continue;                                         { 7Fh with the high bit }
@@ -548,9 +652,10 @@ begin
       lineStart := False;
       Continue;
     end;
-    if inDot then dotline := dotline + ch else Emit(ch);
+    if inDot then dotline := dotline + ch else PutChar(ch[1], nxt);
     if marking and not inDot then markText := markText + ch;
   end;
+  Marks(nil);
 
   if inDot then                                      { on the last line, without CR }
   begin
@@ -565,8 +670,7 @@ end;
 
 function TConverter.DotCommand(const line: UStr): UStr;
 { Markdown for a dot command line; most commands only affect printing }
-var cmd, arg, name, spec, text, o: UStr;
-    opts: TUStrArray;
+var cmd, arg, name, spec, text: UStr;
     r: TRegExpr;
     k: Integer;
 begin
@@ -579,9 +683,7 @@ begin
   end;
   if cmd = 'p#' then                               { .p# n,style,c/o }
   begin
-    opts := nil;
-    for o in SplitStr(arg, ',') do Append(opts, Lower(Strip(o)));
-    if (Length(opts) >= 3) and ((opts[2] = 'c') or (opts[2] = 'o')) then parnumCompound := opts[2] = 'c';
+    ParnumOption(arg, parnumCompound);
     Exit('');
   end;
   if merge then
@@ -611,7 +713,7 @@ var path: string;
     d: TData;
     sub: TConverter;
 begin
-  path := FindFile(baseDir, string(name));
+  path := FindFileCI(baseDir, string(name));
   if (path = '') or (depth >= 7) then
   begin
     if textmode then Exit('');

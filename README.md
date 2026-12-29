@@ -54,8 +54,13 @@ hanging indent; quotes indented; code blocks and table rows as they are; links a
 A line that would start with `.` gets a soft space in front, so it is not a dot command. RTF to WordStar: use
 Star Exchange (`RTFCONV.EXE` in WordStar 7's `CONVERT`).
 
+Markdown: a print control that runs over several paragraphs, table cells or trailing spaces is closed and opened again,
+so that the markers stay paired. `<` before a tag name and `#` that would start a heading are escaped (`\<`, `\#`),
+not in code blocks.
+
 Limitations:
 
+- Markdown: other special characters of the text (`*`, `_`, `` ` ``, `[`) are not escaped.
 - Pictures with the same name from different folders become `logo.png`, `logo-2.png` …; an existing file of
   that name is never replaced by a different picture.
 - The output file may not be the input file (`-o`, or `-t` on a `.txt` document): that is an error.

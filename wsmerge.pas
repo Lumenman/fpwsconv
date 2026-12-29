@@ -25,7 +25,6 @@ const
   MARK = #0;                        { converted text carries merge dot commands as #0.cmd args#0 }
   OMIT = #1;                        { a /o variable that came out empty }
 
-function FindFile(const baseDir, name: string): string;
 function GuessCodepage(const data: TData; highBit: Boolean = False): Integer;
 function ReadTableFile(const path: string; const spec: UStr; codepage: Integer): TTable;
 function TableRows(const table: TTable): TRows;
@@ -35,13 +34,6 @@ function MergeText(const text: UStr; const baseDir, docPath: string; preset: TVa
                    codepage: Integer): UStr;
 
 implementation
-
-{ ---------------------------------------------------------------- files }
-
-function FindFile(const baseDir, name: string): string;
-begin
-  Result := FindFileCI(baseDir, name);
-end;
 
 { ---------------------------------------------------------------- code pages
   Cyrillic letters: А-Я а-п (80h-AFh), р-я (E0h-EFh), and F0h-F9h: cp866 Ё ё Є є Ї ї Ў ў ° ∙,
@@ -999,7 +991,7 @@ begin
   parts := ReSplit('[\s,]+', Strip(arg), 1);
   name := parts[0];
   if Length(parts) > 1 then rest := Strip(parts[1]) else rest := '';
-  path := FindFile(baseDir, string(name));
+  path := FindFileCI(baseDir, string(name));
   data := TDataFile.Create;
   if path = '' then
   begin

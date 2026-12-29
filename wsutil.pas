@@ -59,7 +59,6 @@ function U8(const s: UStr): RawByteString;                       { UTF-8 bytes }
 function Rx(const pattern: UStr): TRegExpr;
 function ReMatch(const pattern, s: UStr): TRegExpr;              { anchored at start (re.match); nil if none }
 function ReFull(const pattern, s: UStr): TRegExpr;               { re.fullmatch; nil if none }
-function ReSearch(const pattern, s: UStr): TRegExpr;             { re.search; nil if none }
 function Group(r: TRegExpr; n: Integer): UStr;                   { '' if the group did not take part }
 function HasGroup(r: TRegExpr; n: Integer): Boolean;
 function ReSplit(const pattern, s: UStr; maxsplit: Integer = 0): TUStrArray;   { no capture groups }
@@ -438,12 +437,6 @@ function ReFull(const pattern, s: UStr): TRegExpr;
 begin
   Result := Rx('^(?:' + pattern + ')$');
   if not Result.Exec(s) or (Result.MatchLen[0] <> Length(s)) then Result := nil;
-end;
-
-function ReSearch(const pattern, s: UStr): TRegExpr;
-begin
-  Result := Rx(pattern);
-  if not Result.Exec(s) then Result := nil;
 end;
 
 function HasGroup(r: TRegExpr; n: Integer): Boolean;

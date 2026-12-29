@@ -76,7 +76,6 @@ type
     procedure DotCommand(const line: UStr; var para: TUStrArray);
     function Entry(const raw: TData; const line: UStr): UStr;
     function AddIndex(const text: UStr; parse: Boolean): UStr;
-    procedure PutItem(const it: TIndexItem);
     function Contents: UStr;
     function IndexRtf: UStr;
     function HF(const text, hkind: UStr): UStr;
@@ -650,13 +649,6 @@ begin
   Result := Result + rest;
 end;
 
-procedure TRtfWriter.PutItem(const it: TIndexItem);
-begin
-  if it.main = '' then Exit;
-  SetLength(root.ixItems, Length(root.ixItems) + 1);
-  root.ixItems[High(root.ixItems)] := it;
-end;
-
 function TRtfWriter.AddIndex(const text: UStr; parse: Boolean): UStr;
 { an index entry here (.ix, ^ONI): a bookmark for the index's page number and a hidden XE field, so a
   word processor can build its own index too }
@@ -667,7 +659,7 @@ begin
   if root.noIndex then Exit;
   it := IndexItem(text, root.anchors + 1, parse);
   if it.main = '' then Exit;
-  PutItem(it);
+  AddItem(root.ixItems, it);
   inst := 'XE "' + RtfText(it.main);
   if it.cross then inst := inst + '" \\t "' + RtfText(it.sub)
   else if it.sub <> '' then inst := inst + ':' + RtfText(it.sub);
@@ -1050,7 +1042,7 @@ begin
           markText := Strip(markText);
           if markText <> '' then
           begin
-            PutItem(IndexItem(markText, markId, False));
+            AddItem(root.ixItems, IndexItem(markText, markId, False));
             Append(para, '{\v ' + Field('XE "' + RtfText(IndexItem(markText, 0, False).main) + '"', '') + '}');
           end;
         end
@@ -1075,7 +1067,11 @@ begin
     end;
     if c < $80 then ch := WideChar(c)
     else if kind = fkAscii then ch := DecodeByte(c, cp)
-    else Continue;                                   { 8Ah, soft space A0h, 7Fh with the high bit }
+    else
+    begin                                            { 8Ah, soft space A0h, 7Fh with the high bit }
+      tabbed := tabbed or (c = $A0);                 { a '.' after a soft space is text }
+      Continue;
+    end;
     if lineStart and not tabbed and (ch = '.') and not inDot and not inNote then
     begin
       inDot := True;
@@ -1109,8 +1105,6 @@ var cmd, arg, full, name, spec, inserted, problem: UStr;
     sub: TRtfWriter;
     r: TRegExpr;
     k: Integer;
-    opts: TUStrArray;
-    o: UStr;
 begin
   cmd := Strip(Lower(Copy(line, 2, 2)));
   arg := Copy(line, 4, MaxInt);
@@ -1143,16 +1137,14 @@ begin
   end;
   if cmd = 'p#' then                               { .p# n,style,c/o }
   begin
-    opts := nil;
-    for o in SplitStr(arg, ',') do Append(opts, Lower(Strip(o)));
-    if (Length(opts) >= 3) and ((opts[2] = 'c') or (opts[2] = 'o')) then parnumCompound := opts[2] = 'c';
+    ParnumOption(arg, parnumCompound);
     Exit;
   end;
   if cmd = 'co' then layout.newSection := True;
   if (cmd = 'fi') and (Strip(arg) <> '') then
   begin
     Partition(Strip(arg), ' ', name, spec);
-    path := FindFile(baseDir, string(name));
+    path := FindFileCI(baseDir, string(name));
     inserted := '';
     problem := '';
     if path = '' then problem := 'file not found'

@@ -38,6 +38,7 @@ function ExtChar(b, cp: Integer): UStr;
 function ExtByte(c: WideChar; cp: Integer): Integer;
 function ReadStyles(const data: TData; cp: Integer; namesOnly: Boolean = False): TStyles;
 function ParagraphNumber(const p: TData; compound: Boolean = True): UStr;
+procedure ParnumOption(const arg: UStr; var compound: Boolean);
 function FileKind(const data: TData): TFileKind;
 function GuessDocCodepage(const data: TData; kind: TFileKind; codepage: Integer): Integer;
 
@@ -58,6 +59,7 @@ type
   TIndexLines = array of TIndexLine;
 
 function IndexItem(const text: UStr; id: Integer; parse: Boolean): TIndexItem;
+procedure AddItem(var items: TIndexItems; const it: TIndexItem);
 function IndexLines(const items: TIndexItems): TIndexLines;
 function TocLine(const raw: TData; out list: Integer; out payload: TData): Boolean;
 function TocPage(const payload, token: TData; out found: Boolean): TData;
@@ -291,6 +293,40 @@ begin
   if not (EndsWith(fmt, '.') or EndsWith(fmt, ')')) then Result := RStripChars(Result, '.');
 end;
 
+procedure ParnumOption(const arg: UStr; var compound: Boolean);
+{ .p# n,style,c/o: the full paragraph number or its last level only }
+var opts: TUStrArray;
+    o: UStr;
+begin
+  opts := nil;
+  for o in SplitStr(arg, ',') do Append(opts, Lower(Strip(o)));
+  if (Length(opts) >= 3) and ((opts[2] = 'c') or (opts[2] = 'o')) then compound := opts[2] = 'c';
+end;
+
+function OnlySoftDots(const data: TData): Boolean;
+{ the only high bytes are soft spaces before a dot at the start of a line: what wsconv -w writes when no
+  line is wrapped (in a plain text A0h is a letter, but then it is not the only one) }
+var i: SizeInt;
+    c: Integer;
+    atStart: Boolean;
+begin
+  Result := False;
+  atStart := True;
+  i := 0;
+  while (i < Length(data)) and (DB(data, i) <> $1A) do
+  begin
+    c := DB(data, i);
+    if (c = $1B) and (DB(data, i + 2) = $1C) then Inc(i, 2)
+    else if c >= $80 then
+    begin
+      if (c <> $A0) or not atStart or (DB(data, i + 1) <> Ord('.')) then Exit(False);
+      Result := True;
+    end;
+    atStart := c in [$0D, $0A];
+    Inc(i);
+  end;
+end;
+
 function FileKind(const data: TData): TFileKind;
 { fkWs5 (WordStar 5-7 document: header sequence), fkWs4 (WordStar 3-4 document: soft returns,
   high bit used for formatting) or fkAscii (nondocument / plain text: high bytes are characters) }
@@ -299,7 +335,7 @@ var kind: Integer;
     nx: SizeInt;
 begin
   if (DB(data, 0) = $1D) and ReadSequence(data, 0, kind, p, nx) and (kind = 0) then Exit(fkWs5);
-  if Pos(#$8D#10, data) > 0 then Result := fkWs4 else Result := fkAscii;
+  if (Pos(#$8D#10, data) > 0) or OnlySoftDots(data) then Result := fkWs4 else Result := fkAscii;
 end;
 
 function GuessDocCodepage(const data: TData; kind: TFileKind; codepage: Integer): Integer;
@@ -344,6 +380,13 @@ begin
   end;
   if inSub then Result.sub := Strip(part) else Result.main := Strip(part);
   if Result.main <> '' then Result.main := Upper(Copy(Result.main, 1, 1)) + Copy(Result.main, 2, MaxInt);
+end;
+
+procedure AddItem(var items: TIndexItems; const it: TIndexItem);
+begin
+  if it.main = '' then Exit;
+  SetLength(items, Length(items) + 1);
+  items[High(items)] := it;
 end;
 
 function IndexLines(const items: TIndexItems): TIndexLines;

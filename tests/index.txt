@@ -171,3 +171,9 @@
 171 .fi worksheet: a row number too large in the range (an unknown range: all cells)
 172 md: .tc on the last line without CR
 173 rtf: .ix on the last line before 1Ah
+174 md: print controls that run over paragraphs, spaces and tabs are closed and opened again
+175 md: < before a tag name and # that would start a heading are escaped, not in code blocks
+176 md: soft space before a dot at the start of a line (from -w), with and without wrapped lines
+177 txt: the same
+178 rtf: the same
+179 plain text in cp866: A0h before a dot is the letter а
